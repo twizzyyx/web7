@@ -1,0 +1,41 @@
+import type { ErrorRequestHandler } from 'express'
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export function fields(value: unknown, allowed: string[]) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ApiError(400, 'Нужен JSON-объект')
+  }
+  const keys = Object.keys(value)
+  if (!keys.length || keys.some(key => !allowed.includes(key))) {
+    throw new ApiError(400, 'Допустимые поля — ' + allowed.join(', '))
+  }
+}
+
+export function text(value: unknown, max = 100) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > max) {
+    throw new ApiError(400, 'Проверьте текстовое поле')
+  }
+  return value.trim()
+}
+
+export function email(value: unknown) {
+  const address = text(value, 254).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+    throw new ApiError(400, 'Некорректная почта')
+  }
+  return address
+}
+
+export const errors: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err instanceof ApiError) return res.status(err.status).json({ error: err.message })
+  if (err.status === 413) return res.status(413).json({ error: 'Слишком большой запрос' })
+  if (err.status === 400) return res.status(400).json({ error: 'Проверьте формат запроса' })
+  res.status(500).json({ error: 'Ошибка сервера' })
+}
