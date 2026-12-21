@@ -1,0 +1,9 @@
+body { max-width: 720px; margin: 8vh auto; padding: 0 20px; background: #f4f6fb; color: #192337; font: 17px/1.55 system-ui, sans-serif; }
+main { padding: clamp(20px, 5vw, 42px); background: white; border: 1px solid #dae1ec; border-radius: 16px; }
+small { color: #335cc6; font-weight: 700; letter-spacing: 2px; }
+h1 { margin: 10px 0; line-height: 1.2; }
+nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+a { color: #17449c; }
+nav a { padding: 8px 14px; background: #edf3ff; border-radius: 8px; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+nav a:first-child { background: #244fae; color: white; }
