@@ -50,3 +50,10 @@ export function objectId(value: unknown) {
   }
   return value.toLowerCase()
 }
+
+export function positive(value: unknown, max: number) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > max) {
+    throw new ApiError(400, 'Нужно целое число от 1 до ' + max)
+  }
+  return value
+}
