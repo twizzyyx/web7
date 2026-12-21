@@ -37,5 +37,16 @@ export const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ApiError) return res.status(err.status).json({ error: err.message })
   if (err.status === 413) return res.status(413).json({ error: 'Слишком большой запрос' })
   if (err.status === 400) return res.status(400).json({ error: 'Проверьте формат запроса' })
+  if (err.code === 11000) return res.status(409).json({ error: 'Эта почта уже занята' })
+  if (err.name === 'ValidationError' || err.name === 'CastError') {
+    return res.status(400).json({ error: 'Некорректные данные' })
+  }
   res.status(500).json({ error: 'Ошибка сервера' })
+}
+
+export function objectId(value: unknown) {
+  if (typeof value !== 'string' || !/^[a-f\d]{24}$/i.test(value)) {
+    throw new ApiError(400, 'Некорректный идентификатор')
+  }
+  return value.toLowerCase()
 }

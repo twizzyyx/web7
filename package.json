@@ -9,15 +9,18 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env --import tsx src/app.ts",
     "dev": "node --env-file-if-exists=.env --watch --import tsx src/app.ts",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "demo": "node --env-file-if-exists=.env --import tsx src/app.ts --demo"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "mongoose": "^9.13.2"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
     "tsx": "^4.23.15",
-    "typescript": "5.9"
+    "typescript": "5.9",
+    "mongodb-memory-server-core": "^10.4.3"
   }
 }
