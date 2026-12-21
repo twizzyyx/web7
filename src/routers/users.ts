@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { User } from '../models/User.js'
 import { ApiError, fields, text, email, objectId } from '../http.js'
-
+import { Order } from '../models/Order.js'
 
 export const users = Router()
 
@@ -35,6 +35,7 @@ users.patch('/:id', async (req, res) => {
 
 users.delete('/:id', async (req, res) => {
   const id = objectId(req.params.id)
+  if (await Order.exists({ userId: id })) throw new ApiError(409, 'У пользователя есть заказы')
   const user = await User.findByIdAndDelete(id)
   if (!user) throw new ApiError(404, 'Пользователь не найден')
   res.sendStatus(204)
