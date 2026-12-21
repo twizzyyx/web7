@@ -2,6 +2,7 @@ import express from 'express'
 import { errors } from './http.js'
 import { logger } from './middlewares/logger.js'
 import { users } from './routers/users.js'
+import { connectDB } from './database.js'
 
 const app = express()
 app.disable('x-powered-by')
@@ -12,6 +13,13 @@ app.use(express.json({ limit: '64kb' }))
 app.use('/users', users)
 app.use((_req, res) => { res.status(404).json({ error: 'Маршрут не найден' }) })
 app.use(errors)
+
+try {
+  await connectDB()
+} catch {
+  console.error('Нет подключения к MongoDB. Проверьте MONGODB_URI или запустите npm run demo.')
+  process.exit(1)
+}
 
 const port = Number(process.env.PORT || 3000)
 app.listen(port, '127.0.0.1', () => {
