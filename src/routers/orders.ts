@@ -1,27 +1,28 @@
 import { Router } from 'express'
 import { Order } from '../models/Order.js'
 import { Product } from '../models/Product.js'
-import { User } from '../models/User.js'
 import { ApiError, fields, objectId, positive } from '../http.js'
+import { requireAuth } from '../middlewares/auth.js'
 
 export const orders = Router()
+orders.use(requireAuth)
+
 
 orders.get('/', async (_req, res) => {
-  res.json(await Order.find())
+  res.json(await Order.find({ userId: res.locals.userId }))
 })
 
 orders.get('/:id', async (req, res) => {
-  const order = await Order.findOne({ _id: objectId(req.params.id) })
+  const order = await Order.findOne({ _id: objectId(req.params.id), userId: res.locals.userId })
   if (!order) throw new ApiError(404, 'Заказ не найден')
   res.json(order)
 })
 
 orders.post('/', async (req, res) => {
-  fields(req.body, ['userId', 'productId', 'quantity'])
-  const userId = objectId(req.body.userId)
+  fields(req.body, ['productId', 'quantity'])
+  const userId = res.locals.userId
   const productId = objectId(req.body.productId)
   const quantity = positive(req.body.quantity, 1000)
-  if (!await User.exists({ _id: userId })) throw new ApiError(404, 'Пользователь не найден')
   const product = await Product.findById(productId)
   if (!product) throw new ApiError(404, 'Товар не найден')
   const unitPrice = product.price
@@ -31,7 +32,7 @@ orders.post('/', async (req, res) => {
 
 orders.patch('/:id', async (req, res) => {
   fields(req.body, ['productId', 'quantity'])
-  const order = await Order.findOne({ _id: objectId(req.params.id) })
+  const order = await Order.findOne({ _id: objectId(req.params.id), userId: res.locals.userId })
   if (!order) throw new ApiError(404, 'Заказ не найден')
   if ('productId' in req.body) {
     const product = await Product.findById(objectId(req.body.productId))
@@ -45,7 +46,7 @@ orders.patch('/:id', async (req, res) => {
 })
 
 orders.delete('/:id', async (req, res) => {
-  const order = await Order.findOneAndDelete({ _id: objectId(req.params.id) })
+  const order = await Order.findOneAndDelete({ _id: objectId(req.params.id), userId: res.locals.userId })
   if (!order) throw new ApiError(404, 'Заказ не найден')
   res.sendStatus(204)
 })

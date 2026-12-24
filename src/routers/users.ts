@@ -3,6 +3,7 @@ import { User } from '../models/User.js'
 import { ApiError, fields, text, email, objectId } from '../http.js'
 import { Order } from '../models/Order.js'
 import { hashPassword } from '../password.js'
+import { requireAuth } from '../middlewares/auth.js'
 
 export const users = Router()
 
@@ -15,8 +16,14 @@ users.post('/', async (req, res) => {
   res.status(201).json({ _id: user._id, name, email: address })
 })
 
+users.use(requireAuth)
+users.use('/:id', (req, res, next) => {
+  if (objectId(req.params.id) !== res.locals.userId) throw new ApiError(403, 'Нет доступа к профилю')
+  next()
+})
+
 users.get('/', async (_req, res) => {
-  res.json(await User.find())
+  res.json(await User.find({ _id: res.locals.userId }))
 })
 
 users.get('/:id', async (req, res) => {
@@ -26,11 +33,12 @@ users.get('/:id', async (req, res) => {
 })
 
 users.patch('/:id', async (req, res) => {
-  fields(req.body, ['name', 'email'])
+  fields(req.body, ['name', 'email', 'password'])
   const user = await User.findById(objectId(req.params.id))
   if (!user) throw new ApiError(404, 'Пользователь не найден')
   if ('name' in req.body) user.name = text(req.body.name)
   if ('email' in req.body) user.email = email(req.body.email)
+  if ('password' in req.body) user.passwordHash = await hashPassword(req.body.password)
   await user.save()
   res.json({ _id: user._id, name: user.name, email: user.email })
 })
