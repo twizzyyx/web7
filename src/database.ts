@@ -2,7 +2,7 @@ import mongoose from 'mongoose'
 import { User } from './models/User.js'
 
 export async function connectDB() {
-  let uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/store_lr7_8'
+  let uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/store_lr9_10'
 
   if (process.argv.includes('--demo')) {
     const { MongoMemoryServer } = await import('mongodb-memory-server-core')
@@ -14,7 +14,7 @@ export async function connectDB() {
       binary: { version: '7.0.48' },
       instance: { dbPath, storageEngine: 'wiredTiger', args: process.platform === 'win32' ? [] : ['--nounixsocket'] }
     })
-    uri = mongo.getUri('store_lr7_8')
+    uri = mongo.getUri('store_lr9_10')
   }
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })
