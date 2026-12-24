@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import { User } from '../models/User.js'
 import { ApiError, email, fields } from '../http.js'
 import { password } from '../password.js'
+import { issueToken } from '../middlewares/auth.js'
 
 export const auth = Router()
 
@@ -16,5 +17,5 @@ auth.post('/login', async (req, res) => {
   }
   const profile = { _id: user._id, name: user.name, email: user.email }
   res.set('Cache-Control', 'no-store')
-  res.json({ user: profile })
+  res.json({ user: profile, token: issueToken(user.id) })
 })

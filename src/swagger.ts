@@ -18,15 +18,15 @@ function patch(properties: object) {
 const schemas = {
   User: object({ _id: id, name, email }),
   NewUser: object({ name, email, password }),
-  EditUser: patch({ name, email }),
+  EditUser: patch({ name, email, password }),
   Product: object({ _id: id, ...product }),
   NewProduct: object(product),
   EditProduct: patch(product),
   Order: object({ _id: id, ...order, unitPrice: price, total: { type: 'integer', example: 3000 } }),
-  NewOrder: object(order),
+  NewOrder: object({ productId: id, quantity }),
   EditOrder: patch({ productId: id, quantity }),
   Login: object({ email, password }),
-  Session: object({ user: ref('User') })
+  Session: object({ user: ref('User'), token: { type: 'string' } })
 }
 
 function ref(model: string) {
@@ -54,30 +54,34 @@ const errors = {
 function crud(model: string, path: string, tag: string) {
   const tags = [tag]
   const read = response(ref(model))
+  const locked = [{ bearerAuth: [] }]
+  const denied = { 401: { description: 'Нужен токен' }, 403: { description: 'Нет доступа' } }
+  const publicRead = model === 'Product'
+  const publicCreate = model === 'User'
   return {
     [path]: {
       get: {
-        tags, summary: 'Получить список',
-        responses: { 200: response({ type: 'array', items: ref(model) }) }
+        tags, summary: 'Получить список', security: publicRead ? [] : locked,
+        responses: { 200: response({ type: 'array', items: ref(model) }), ...(publicRead ? {} : denied) }
       },
       post: {
-        tags, summary: 'Создать запись',  requestBody: body('New' + model),
-        responses: { 201: read, ...errors }
+        tags, summary: 'Создать запись', security: publicCreate ? [] : locked, requestBody: body('New' + model),
+        responses: { 201: read, ...errors, ...(publicCreate ? {} : denied) }
       }
     },
     [path + '/{id}']: {
       parameters: [{ name: 'id', in: 'path', required: true, schema: id }],
       get: {
-        tags, summary: 'Найти по ID',
-        responses: { 200: read, ...errors }
+        tags, summary: 'Найти по ID', security: publicRead ? [] : locked,
+        responses: { 200: read, ...errors, ...(publicRead ? {} : denied) }
       },
       patch: {
-        tags, summary: 'Изменить поля',  requestBody: body('Edit' + model),
-        responses: { 200: read, ...errors }
+        tags, summary: 'Изменить поля', security: locked, requestBody: body('Edit' + model),
+        responses: { 200: read, ...errors, ...denied }
       },
       delete: {
-        tags, summary: 'Удалить запись',
-        responses: { 204: { description: 'Удалено' }, ...errors }
+        tags, summary: 'Удалить запись', security: locked,
+        responses: { 204: { description: 'Удалено' }, ...errors, ...denied }
       }
     }
   }
@@ -88,9 +92,9 @@ export const openapi = {
   info: {
     title: 'Магазин компьютерных аксессуаров',
     version: '1.0.0',
-    description: 'Цена в целых рублях. Заказ содержит один товар. Для изменения передайте только нужные поля. Регистрация через POST /users. Вход через POST /auth/login. На этом этапе вход проверяет пароль. Маршруты ещё открыты.'
+    description: 'Цена в целых рублях. Заказ содержит один товар. Для изменения передайте только нужные поля. Регистрация через POST /users. Вход через POST /auth/login. Вставьте token в Authorize без префикса Bearer. Токен действует один час. Профиль и заказы доступны только владельцу. Каталог читается без входа, изменяется после входа.'
   },
-  components: { schemas },
+  components: { schemas, securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
   paths: {
     '/auth/login': {
       post: {

@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { Product } from '../models/Product.js'
 import { Order } from '../models/Order.js'
 import { ApiError, fields, text, objectId, positive } from '../http.js'
+import { requireAuth } from '../middlewares/auth.js'
 
 export const products = Router()
 
@@ -14,6 +15,8 @@ products.get('/:id', async (req, res) => {
   if (!product) throw new ApiError(404, 'Товар не найден')
   res.json(product)
 })
+
+products.use(requireAuth)
 
 products.post('/', async (req, res) => {
   fields(req.body, ['name', 'price'])
