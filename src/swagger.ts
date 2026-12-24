@@ -3,6 +3,7 @@ const name = { type: 'string', minLength: 1, maxLength: 100, example: 'Рома�
 const email = { type: 'string', format: 'email', maxLength: 254, example: 'student@example.org' }
 const price = { type: 'integer', minimum: 1, maximum: 10000000, example: 1500 }
 const quantity = { type: 'integer', minimum: 1, maximum: 1000, example: 2 }
+const password = { type: 'string', format: 'password', writeOnly: true, minLength: 8, description: 'До 72 байт UTF-8' }
 const product = { name: { ...name, example: 'Клавиатура' }, price }
 const order = { userId: id, productId: id, quantity }
 
@@ -16,7 +17,7 @@ function patch(properties: object) {
 
 const schemas = {
   User: object({ _id: id, name, email }),
-  NewUser: object({ name, email }),
+  NewUser: object({ name, email, password }),
   EditUser: patch({ name, email }),
   Product: object({ _id: id, ...product }),
   NewProduct: object(product),
@@ -24,6 +25,8 @@ const schemas = {
   Order: object({ _id: id, ...order, unitPrice: price, total: { type: 'integer', example: 3000 } }),
   NewOrder: object(order),
   EditOrder: patch({ productId: id, quantity }),
+  Login: object({ email, password }),
+  Session: object({ user: ref('User') })
 }
 
 function ref(model: string) {
@@ -85,10 +88,16 @@ export const openapi = {
   info: {
     title: 'Магазин компьютерных аксессуаров',
     version: '1.0.0',
-    description: 'Цена в целых рублях. Заказ содержит один товар. Для изменения передайте только нужные поля.'
+    description: 'Цена в целых рублях. Заказ содержит один товар. Для изменения передайте только нужные поля. Регистрация через POST /users. Вход через POST /auth/login. На этом этапе вход проверяет пароль. Маршруты ещё открыты.'
   },
   components: { schemas },
   paths: {
+    '/auth/login': {
+      post: {
+        tags: ['Вход'], summary: 'Войти', requestBody: body('Login'),
+        responses: { 200: response(ref('Session')), 400: errors[400], 401: { description: 'Неверные данные' } }
+      }
+    },
     ...crud('User', '/users', 'Пользователи'),
     ...crud('Product', '/products', 'Товары'),
     ...crud('Order', '/orders', 'Заказы')

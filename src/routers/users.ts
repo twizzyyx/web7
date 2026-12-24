@@ -2,14 +2,16 @@ import { Router } from 'express'
 import { User } from '../models/User.js'
 import { ApiError, fields, text, email, objectId } from '../http.js'
 import { Order } from '../models/Order.js'
+import { hashPassword } from '../password.js'
 
 export const users = Router()
 
 users.post('/', async (req, res) => {
-  fields(req.body, ['name', 'email'])
+  fields(req.body, ['name', 'email', 'password'])
   const name = text(req.body.name)
   const address = email(req.body.email)
-  const user = await User.create({ name, email: address })
+  const passwordHash = await hashPassword(req.body.password)
+  const user = await User.create({ name, email: address, passwordHash })
   res.status(201).json({ _id: user._id, name, email: address })
 })
 

@@ -7,6 +7,7 @@ import { products } from './routers/products.js'
 import { orders } from './routers/orders.js'
 import swaggerUi from 'swagger-ui-express'
 import { openapi } from './swagger.js'
+import { auth } from './routers/auth.js'
 
 const app = express()
 app.disable('x-powered-by')
@@ -19,6 +20,7 @@ app.use('/products', products)
 app.use('/orders', orders)
 app.get('/openapi.json', (_req, res) => { res.json(openapi) })
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapi))
+app.use('/auth', auth)
 app.use((_req, res) => { res.status(404).json({ error: 'Маршрут не найден' }) })
 app.use(errors)
 
